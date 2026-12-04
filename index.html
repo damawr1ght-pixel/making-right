@@ -195,16 +195,18 @@ summary{cursor:pointer;font-weight:650}
 <main id="app"></main>
 <footer class="disc">
   Making, Right. gives general, widely used FDM tuning guidance. Results vary by printer, nozzle, filament brand/colour, humidity and room temperature. Starting values are not guarantees: treat them as a place to begin, change one or two things at a time, and trust your own test prints. Not affiliated with Bambu Lab, Prusa, Creality or the model authors linked here.
-  <div class="ver" id="appVer">Version 2.2.0</div>
+  <div class="ver" id="appVer">Version 2.3.0</div>
 </footer>
 <script>
-const APP_VERSION='2.2.0';
+const APP_VERSION='2.3.0';
 'use strict';
 /* ============ DATA ============ */
 const P = (o)=>o;
 const PRINTERS = [
  // Bambu Lab (verified specs: Bambu product/spec pages & wiki)
- P({id:'bbl-p2s',name:'Bambu Lab P2S / P2S Combo',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,maxSpeed:600,maxAccel:20000,maxNozzle:300,maxBed:110,bed:'Textured PEI (default); smooth PEI or Cool Plate SuperTack optional',enclosed:true,direct:true,fd:'auto',fr:'manual',note:'P2S supports automatic Flow Dynamics (eddy-current sensor). Flow Rate calibration is manual.'}),
+ P({id:'bbl-p2s',name:'Bambu Lab P2S / P2S Combo',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,maxSpeed:600,maxAccel:20000,maxNozzle:300,maxBed:110,bed:'Textured PEI (default); smooth PEI or Cool Plate SuperTack optional',enclosed:true,direct:true,hf:true,fd:'auto',fr:'manual',note:'P2S supports automatic Flow Dynamics (eddy-current sensor). Flow Rate calibration is manual.'}),
+ P({id:'bbl-h2d',name:'Bambu Lab H2D',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,hf:true,maxSpeed:1000,maxAccel:20000,maxNozzle:350,maxBed:120,bed:'Textured PEI (default)',enclosed:true,direct:true,fd:'auto',fr:'unknown',note:'Dual-nozzle printer. Pick the nozzle you will print this filament with. Check Calibration in Bambu Studio for which auto calibrations your firmware offers.'}),
+ P({id:'bbl-h2s',name:'Bambu Lab H2S',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,hf:true,maxSpeed:1000,maxAccel:20000,maxNozzle:350,maxBed:120,bed:'Textured PEI (default)',enclosed:true,direct:true,fd:'auto',fr:'unknown',note:'Check Calibration in Bambu Studio for which auto calibrations your firmware offers.'}),
  P({id:'bbl-p1s',name:'Bambu Lab P1S',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,maxSpeed:500,maxAccel:20000,maxNozzle:300,maxBed:100,bed:'Textured PEI (default); smooth PEI optional',enclosed:true,direct:true,fd:'manual',fr:'manual',note:'P1 series: Flow Dynamics is manual only.'}),
  P({id:'bbl-p1p',name:'Bambu Lab P1P',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,maxSpeed:500,maxAccel:20000,maxNozzle:300,maxBed:100,bed:'Textured PEI (default)',enclosed:false,direct:true,fd:'manual',fr:'manual',note:'Open frame: use an enclosure or draft protection for ABS/ASA/PA.'}),
  P({id:'bbl-x1c',name:'Bambu Lab X1 Carbon / X1E',brand:'Bambu Lab',grp:'Bambu Lab',bambu:true,maxSpeed:500,maxAccel:20000,maxNozzle:300,maxBed:120,bed:'Textured PEI (default); smooth PEI optional',enclosed:true,direct:true,fd:'auto',fr:'auto',note:'X1 series supports automatic Flow Dynamics and automatic Flow Rate (LiDAR).'}),
@@ -222,6 +224,11 @@ const PRINTERS = [
  P({id:'generic',name:'Generic / other FDM printer',brand:'Generic',grp:'Other',bambu:false,maxSpeed:150,maxAccel:3000,maxNozzle:260,maxBed:100,bed:'Your build surface',enclosed:false,direct:true,generic:true,note:'Fill in your printer’s limits below.'}),
 ];
 const NOZZLES = [0.2,0.4,0.6,0.8];
+const HF_SIZES = [0.4,0.6,0.8];
+/* Bambu High Flow hotend: H2 series / P2S / X2D only (Bambu store + wiki nozzle compatibility table). Not X1/P1; on A1 it fits but gives no extra flow. */
+function isHF(s){return s&&s.nozzleType==='hf'&&!!(PRINTERS.find(p=>p.id===s.printerId)||{}).hf&&HF_SIZES.includes(+s.nozzle);}
+function nozzleOptions(p){const o=NOZZLES.map(n=>[n+'',n+' mm (standard)']);if(p&&p.hf)HF_SIZES.forEach(n=>o.push([n+'hf',n+' mm High Flow']));return o;}
+function nozzleLabel(s){return (+s.nozzle)+' mm'+(isHF(s)?' High Flow':'');}
 
 const F = (o)=>o;
 const FILAMENTS = [
@@ -331,6 +338,15 @@ function effPrinter(s){
 function layerDefault(n){return n<=0.2?0.12:n<=0.4?0.2:n<=0.6?0.3:0.4;}
 function lineDefault(n){return round(n*1.05,2);}
 
+/* Generic max volumetric speed per nozzle. f.vol is for a standard 0.4 mm hotend.
+   High Flow: Bambu lists 0.4 HF at about 1.6-1.7x the standard 0.4 figure (PLA Basic 24 -> 40 mm³/s) and 40 mm³/s for 0.6/0.8 HF. */
+function nozzleVol(f,s,p){
+  const n=+s.nozzle||0.4;
+  const k=n<=0.2?0.45:n<=0.4?1:n<=0.6?1.3:1.5;
+  let v=f.vol*k;
+  if(isHF(s)&&f.fam!=='tpu')v=Math.max(v*1.15,f.vol*1.6);
+  return Math.round(v*2)/2;
+}
 function baseline(s){
   const p=effPrinter(s), f=fil(s.filamentId), dd=p.direct;
   const v={
@@ -342,7 +358,7 @@ function baseline(s){
     retractSpeed:dd?f.retSpd:40,
     flow:1.0,
     pa:dd?f.paStart:(f.fam==='tpu'?0:0.5),
-    maxVol:f.vol,
+    maxVol:nozzleVol(f,s,p),
   };
   const warns=[];
   if(f.start>p.maxNozzle-5)warns.push(`${f.name} usually prints around ${f.start} °C but this printer tops out at ${p.maxNozzle} °C.`);
@@ -351,6 +367,12 @@ function baseline(s){
   if(f.enclosureNeeded&&!p.enclosed)warns.push(`${f.name} is strongly recommended in an enclosure. This printer is open, so use a DIY enclosure or expect warping and delamination.`);
   if(f.directOnly&&!dd)warns.push(`${f.name} is difficult on Bowden extruders. Print very slowly and expect jams.`);
   if(f.cf)warns.push('Carbon-fibre filament is abrasive: use a hardened-steel (or other wear-resistant) nozzle.');
+  if(isHF(s)){
+    if(f.fam==='tpu')warns.push('Bambu does not recommend its High Flow hotend for TPU. Use a standard nozzle for flexible filament.');
+    if(f.cf&&+s.nozzle<=0.4)warns.push('Bambu marks fibre-filled filaments as “not recommended” on the 0.4 mm High Flow nozzle. Use the 0.6 or 0.8 mm High Flow (or a standard hardened nozzle).');
+  }
+  if(+s.nozzle<=0.2&&f.cf)warns.push('Fibre-filled filament can clog a 0.2 mm nozzle. Use 0.4 mm or larger (0.6 mm is safest).');
+  if(p.bambu)warns.push(`Make sure Bambu Studio’s nozzle setting matches the nozzle installed: ${nozzleLabel(s)}. Set the diameter and nozzle type (Standard or High Flow) in the printer’s nozzle settings. A mismatch makes the printer warn or stop at print start.`);
   if(!dd)warns.push('Bowden setup: retraction is much longer and pressure-advance values are much larger than on direct drive.');
   return {vals:v,warns};
 }
@@ -509,7 +531,7 @@ const ACT={
   title:c=>`Lower max volumetric speed by 15% (to ${round(c.vals.maxVol*0.85,1)} mm³/s)`,
   ap:c=>[{f:'maxVol',op:'mul',v:0.85}],
   why:'The slicer will slow down thick or fast sections so the hotend can keep up, which cures flow-limited under-extrusion.',
-  warn:'Prefer measuring the true limit with a max-flow test (Bambu Studio: Calibration → More… → Max flowrate).'},
+  warn:c=>'Prefer measuring the true limit with a max-flow test (Bambu Studio: Calibration → More… → Max flowrate).'+(c.p.hf&&!c.hf?' If you want more speed, a Bambu High Flow hotend raises this limit on your printer.':'')},
 
  /* ---- first layer ---- */
  first_layer_tune:{kind:'text',g:'first',dir:0,
@@ -518,12 +540,12 @@ const ACT={
   why:'A slow, warm, thick first layer gets pressed into the plate and bonds well.'},
  z_closer:{kind:'text',g:'z',dir:-1,
   title:()=>'Bring the nozzle slightly closer (Z offset)',
-  detail:()=>'Move the nozzle closer by 0.02 mm and print a single-layer test. Repeat in 0.02 mm steps until the lines just touch with a flat, slightly glossy surface.',
+  detail:c=>`Move the nozzle closer by ${c.zStep} mm and print a single-layer test. Repeat in ${c.zStep} mm steps until the lines just touch with a flat, slightly glossy surface.`,
   why:'If lines are round and sit on top of the plate instead of being pressed into it, the nozzle is too high.',
   warn:'Too close causes ridges and elephant foot.'},
  z_farther:{kind:'text',g:'z',dir:1,
   title:()=>'Move the nozzle slightly farther away (Z offset)',
-  detail:()=>'Raise the Z offset by 0.02 mm and print a single-layer test. Continue in 0.02 mm steps until the surface is smooth and not ridged.',
+  detail:c=>`Raise the Z offset by ${c.zStep} mm and print a single-layer test. Continue in ${c.zStep} mm steps until the surface is smooth and not ridged.`,
   why:'Squished, translucent first layers mean the nozzle is pressing too hard.',
   warn:'Too high and the first layer stops sticking.'},
  elephant_comp:{kind:'text',g:'efoot',dir:0,
@@ -545,7 +567,7 @@ const ACT={
   why:'FDM can only bridge or overhang so far. Geometry changes beat settings changes.'},
  layer_h:{kind:'text',g:'layer',dir:0,
   title:()=>'Use a thinner layer height',
-  detail:()=>'Try 0.12–0.16 mm layers for overhang-heavy parts on a 0.4 mm nozzle.',
+  detail:c=>{const n=c.nozzleD||0.4;return `Try ${round(n*0.3,2)}–${round(n*0.4,2)} mm layers for overhang-heavy parts on your ${n} mm nozzle (layers should stay between about ${round(n*0.25,2)} and ${round(n*0.75,2)} mm).`;},
   why:'Thinner layers overlap more with the layer below, so each line is better supported on a steep overhang.',
   warn:'Takes more time to print.'},
  walls_top:{kind:'text',g:'top',dir:0,
@@ -659,7 +681,7 @@ const GROUP_NOTE={
 function mkCtx(setup,prof){
   const p=effPrinter(setup),f=fil(setup.filamentId);
   return {p,f,fam:f.fam,dd:p.direct,bambu:p.bambu,vals:Object.assign({},prof.values),tmin:+setup.tMin,tmax:+setup.tMax,
-    sup:prof.support||{on:false},nozzleD:+setup.nozzle,layerH:+setup.layerH||layerDefault(+setup.nozzle),lineW:+setup.lineW||lineDefault(+setup.nozzle),sev:1};
+    sup:prof.support||{on:false},nozzleD:+setup.nozzle,hf:isHF(setup),zStep:+setup.nozzle<=0.2?0.01:0.02,layerH:+setup.layerH||layerDefault(+setup.nozzle),lineW:+setup.lineW||lineDefault(+setup.nozzle),sev:1};
 }
 
 /* flow ratio from wall measurement */
@@ -772,7 +794,7 @@ function recommend(setup,prof,sess){
     const item={id:c.id,score:c.score,from:c.from,kind,
       title:typeof def.title==='function'?def.title(x):def.title,
       detail:typeof def.detail==='function'?def.detail(x):(def.detail||''),
-      why:def.why,warn:def.warn||'',g:def.g,dir:def.dir,
+      why:def.why,warn:typeof def.warn==='function'?def.warn(x):(def.warn||''),g:def.g,dir:def.dir,
       ap:def.ap?(typeof def.ap==='function'?def.ap(x):def.ap):null};
     if(item.ap)item.eff=applyOps(ctx,item.ap);
     if(item.eff&&item.eff.some(z=>seenField[z.f]&&seenField[z.f]===(Math.sign(z.to-z.from)||0)))return; /* duplicate of an already chosen change */
@@ -935,7 +957,7 @@ function supportCard(p,f){
     const rt=RATING[pair.r];
     const modeSeg=`<div class="seg" role="radiogroup" aria-label="Support mode"><button class="${sp.mode==='interface'?'on':''}" data-act="sup-mode" data-v="interface" role="radio" aria-checked="${sp.mode==='interface'}">Interface layers only</button><button class="${sp.mode==='full'?'on':''}" data-act="sup-mode" data-v="full" role="radio" aria-checked="${sp.mode==='full'}">Full supports</button></div>`;
     const modeNote=pair.r==='avoid'?'':(pair.mode==='full'&&sp.mode!=='full'?note('info','For this pairing Bambu’s guidance is to use the support filament for the whole support (body and interface), not just the interface.'):(sp.mode==='full'&&pair.mode==='interface'?note('info','Full supports in a dedicated support filament use a lot more material and swaps. Bambu recommends interface-only for most jobs, because thin tall supports can deform or collapse.'):''));
-    const settings=pair.r==='avoid'?'':`<h3>Slicer settings (Bambu Studio names)</h3><div class="tablewrap"><table><thead><tr><th>Setting</th><th>Value</th><th>Where / why</th></tr></thead><tbody>${supportSettings(f,sp.fil,sp.mode,p,pair).map(r=>`<tr><td>${esc(r[0])}${whyLink(whyId(r[0]))}</td><td><b>${esc(r[1])}</b></td><td class="muted small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Setting names follow the Bambu Lab Wiki. Menu locations move between Bambu Studio versions. If you can’t find one, search the settings box in the Process/Filament tab for its name.</p>`;
+    const settings=pair.r==='avoid'?'':`<h3>Slicer settings (Bambu Studio names)</h3><div class="tablewrap"><table><thead><tr><th>Setting</th><th>Value</th><th>Where / why</th></tr></thead><tbody>${supportSettings(f,sp.fil,sp.mode,p,pair).map(r=>`<tr><td>${esc(r[0])}${whyLink(whyId(r[0]))}</td><td><b>${esc(r[1])}</b></td><td class="muted small">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>${isHF(S.setup)?'<p class="small muted">High Flow nozzle: Bambu lists its Support for PLA/PETG, Support for PLA, Support for ABS and Support for PA/PET as compatible with the 0.4, 0.6 and 0.8 mm High Flow hotends.</p>':''}${+S.setup.nozzle>=0.6?'<p class="small muted">Large nozzle: thicker layers mean coarser interfaces. Add an interface layer if undersides look stepped.</p>':''}<p class="small muted">Setting names follow the Bambu Lab Wiki. Menu locations move between Bambu Studio versions. If you can’t find one, search the settings box in the Process/Filament tab for its name.</p>`;
     body=`<div class="grid g2" style="margin-top:12px"><div><label>Support mode</label>${modeSeg}</div><div><label for="supSel">Support filament</label>${select}</div></div>
       <div class="chips" style="margin-top:10px"><span class="small muted" style="align-self:center">Good options for ${esc(f.name)}:</span>${quick||'<span class="small muted">none verified</span>'}</div>
       <div class="note ${rt.c==='ok'?'ok':rt.c==='warn'?'warn':'bad'}" style="margin-top:12px"><div class="pair-head"><b>${esc(pair.head)}</b><span class="tag ${rt.c}">${rt.l}</span><span class="tag">${pair.removal==='dissolve'?'Dissolves away':'Peels away'}</span></div><p>${esc(pair.bond)}</p>${pair.notes.length?`<ul class="clean small">${pair.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}${pair.warns.map(w=>`<p class="small"><b>Note:</b> ${esc(w)}</p>`).join('')}</div>
@@ -1056,10 +1078,11 @@ const WHY=[
 ['sup_style',7,'Support style, base and XY distance','Tree or normal supports, what filament fills the support body, and the side gap to walls.','Supports fusing to side walls, wasted support filament, failing or wobbly supports.','Cleaner sides and less waste. Too much XY gap can let small overhangs droop.','Switch style once; XY in 0.1 mm steps.'],
 ['dry',8,'Drying filament','Many filaments soak up water from the air. Drying removes it.','Popping or hissing, stringing, rough or bubbly surfaces, weak and brittle parts.','Quiet extrusion and a smoother, glossier surface. You can’t over-dry by time, but too hot will deform the spool.','Follow the spool’s time and temperature; usually 4–8 hours.'],
 ['nozzle_care',8,'Nozzle, plate and printer checks','Quick free checks: a clean nozzle, clean plate, tight belts, a stable table, no drafts, a worn nozzle.','Many problems that look like settings are really dirt, wear, loose belts or drafts.','Problems may disappear without touching any setting. If they don’t, tune settings next.','Do these before changing settings.'],
+['hf',3,'High Flow nozzles and max volumetric speed','A High Flow hotend has a longer melt zone, so it can melt more plastic per second. Max volumetric speed (mm³/s) is the cap the slicer uses for how much plastic to push.','Pick High Flow in this app and in Bambu Studio when that hotend is installed, so the speed cap matches. Faster prints of big parts; the standard nozzle is fine for small detailed ones.','Big prints get noticeably quicker. Too high a cap: rough, dull or gappy walls on fast sections. Then lower max volumetric speed or raise the temperature 5 °C. If Studio’s nozzle setting doesn’t match the installed one, the printer warns at print start.','Bambu lists up to 40 mm³/s for PLA Basic on HF (24 on standard 0.4). Change the cap 1–2 mm³/s at a time.'],
 ['prime',7,'Prime tower and flushing','When the printer swaps filament it purges old plastic into a small tower and with flush settings.','Colour or material mixing after a swap; needed for any two-filament support.','Clean swaps. Lower flush values save filament but can mix materials.','Leave defaults to start.']
 ];
 const WHYMAP={c_dry:'dry',c_nozzle:'nozzle_care',c_plate:'adhesion',c_level:'z_offset',c_belts:'nozzle_care',c_stable:'nozzle_care',c_drafts:'nozzle_care',c_vol:'maxvol',c_wear:'nozzle_care',shift_collide:'accel',temp_down:'nozzle_temp',temp_up:'nozzle_temp',bed_up:'bed_temp',bed_down:'bed_temp',flow_down:'flow',flow_up:'flow',retract_up:'retract_len',retract_down:'retract_len',retract_speed:'retract_speed',travel:'travel',seam:'travel',pa_cal:'pa',fan_up:'fan',fan_down:'fan',slow_layer:'slow_layer',overhang_slow:'overhang_speed',bridge_tune:'overhang_speed',speed_down:'speed',accel_down:'accel',vol_limit:'maxvol',first_layer_tune:'first_layer',z_closer:'z_offset',z_farther:'z_offset',elephant_comp:'elephant',brim:'adhesion',enclose:'bed_temp',orient_support:'orient',layer_h:'layer_h',walls_top:'walls',sup_use:'sup_material',sup_z_tighter:'sup_z',sup_z_looser:'sup_z',sup_spacing_down:'sup_spacing',sup_spacing_up:'sup_spacing',sup_layers_up:'sup_spacing',sup_base_main:'sup_style',sup_style:'sup_style',sup_xy:'sup_style'};
-const WHY_LABEL=[[/^first-layer nozzle/i,'first_layer_temp'],[/nozzle temp/i,'nozzle_temp'],[/bed temp/i,'bed_temp'],[/fan/i,'fan'],[/outer wall speed/i,'outer_speed'],[/first layer \/ bridge/i,'first_layer'],[/infill/i,'speed'],[/layer height/i,'layer_h'],[/volumetric/i,'maxvol'],[/retraction/i,'retract_len'],[/flow ratio|flow rate/i,'flow'],[/temperature tower/i,'nozzle_temp'],[/retraction test/i,'retract_len'],[/pressure/i,'pa'],[/top z/i,'sup_z'],[/interface (spacing|layers)/i,'sup_spacing'],[/support type|support\/raft base|avoid interface/i,'sup_style'],[/support\/raft interface/i,'sup_material'],[/prime|flush/i,'prime'],[/accel/i,'accel'],[/brim/i,'adhesion'],[/dry/i,'dry']];
+const WHY_LABEL=[[/^first-layer nozzle/i,'first_layer_temp'],[/nozzle temp/i,'nozzle_temp'],[/bed temp/i,'bed_temp'],[/fan/i,'fan'],[/outer wall speed/i,'outer_speed'],[/first layer \/ bridge/i,'first_layer'],[/infill/i,'speed'],[/layer height/i,'layer_h'],[/high flow/i,'hf'],[/volumetric/i,'maxvol'],[/retraction/i,'retract_len'],[/flow ratio|flow rate/i,'flow'],[/temperature tower/i,'nozzle_temp'],[/retraction test/i,'retract_len'],[/pressure/i,'pa'],[/top z/i,'sup_z'],[/interface (spacing|layers)/i,'sup_spacing'],[/support type|support\/raft base|avoid interface/i,'sup_style'],[/support\/raft interface/i,'sup_material'],[/prime|flush/i,'prime'],[/accel/i,'accel'],[/brim/i,'adhesion'],[/dry/i,'dry']];
 function whyId(label){for(const [re,id] of WHY_LABEL)if(re.test(label))return id;return null;}
 function whyLink(id){return id&&WHY.some(w=>w[0]===id)?` <a href="#why-${id}" class="whylink" data-why="${id}">Why?</a>`:'';}
 function viewWhy(){
@@ -1086,9 +1109,11 @@ function lsGet(){try{return localStorage.getItem(LS_KEY);}catch(e){return mem;}}
 function lsSet(v){try{localStorage.setItem(LS_KEY,v);}catch(e){mem=v;}}
 const freshSession=()=>({photos:[],symptoms:{},bestTemp:'',strongTemp:'',dim:{ex:40,ey:40,ez:'',mx:'',my:'',mz:'',hd:'',hm:''},wall:{expected:'',measured:''},applied:{},note:''});
 const DEFAULT=()=>({v:1,theme:'auto',step:'setup',
-  setup:{printerId:'bbl-p2s',nozzle:0.4,filamentId:'pla',brand:'',tMin:190,tMax:230,layerH:0.2,lineW:0.42,plan:'plate',gen:{maxNozzle:260,maxBed:100,maxSpeed:150,extruder:'direct',enclosed:false}},
+  setup:{printerId:'bbl-p2s',nozzle:0.4,nozzleType:'std',filamentId:'pla',brand:'',tMin:190,tMax:230,layerH:0.2,lineW:0.42,plan:'plate',gen:{maxNozzle:260,maxBed:100,maxSpeed:150,extruder:'direct',enclosed:false}},
   profiles:{},session:freshSession()});
 let S=(()=>{try{const raw=lsGet();if(raw){const o=JSON.parse(raw);const d=DEFAULT();return Object.assign(d,o,{setup:Object.assign(d.setup,o.setup||{}),session:Object.assign(freshSession(),o.session||{})});}}catch(e){}return DEFAULT();})();
+function fixNozzle(s){if(!NOZZLES.includes(+s.nozzle))s.nozzle=0.4;if(s.nozzleType!=='hf'||!isHF(s))s.nozzleType='std';return s;}
+fixNozzle(S.setup);Object.values(S.profiles||{}).forEach(p=>{if(!p)return;if(p.setup)fixNozzle(p.setup);if(!p.support)p.support={on:false,mode:'interface',fil:''};if(!p.history)p.history=[];});
 function save(){S.v=1;lsSet(JSON.stringify(S));}
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1096,8 +1121,8 @@ const $=(s,el)=>(el||document).querySelector(s);
 const $$=(s,el)=>Array.from((el||document).querySelectorAll(s));
 const num=v=>{const n=parseFloat(v);return isNaN(n)?'':n;};
 
-function profKey(s){return [s.printerId,s.nozzle,s.filamentId,(s.brand||'').trim().toLowerCase()].join('|');}
-function profLabel(p){const pr=prn(p.setup.printerId);const f=fil(p.setup.filamentId);return `${pr.name} · ${p.setup.nozzle} mm · ${f.name}${p.setup.brand?' ('+p.setup.brand+')':''}`;}
+function profKey(s){return [s.printerId,s.nozzle+(isHF(s)?'hf':''),s.filamentId,(s.brand||'').trim().toLowerCase()].join('|');}
+function profLabel(p){const pr=prn(p.setup.printerId);const f=fil(p.setup.filamentId);return `${pr.name} · ${nozzleLabel(p.setup)} · ${f.name}${p.setup.brand?' ('+p.setup.brand+')':''}`;}
 function ensureProfile(){
   const k=profKey(S.setup);
   if(!S.profiles[k]){
@@ -1124,7 +1149,7 @@ const STEPS=[['setup','Setup'],['test','Print test'],['diagnose','Diagnose'],['f
 function renderTabs(){
   $('#tabs').innerHTML=STEPS.map((s,i)=>`<button data-go="${s[0]}" class="${S.step===s[0]?'on':''}" aria-current="${S.step===s[0]?'step':'false'}"><b>${i+1}</b>${s[1]}</button>`).join('');
   const p=prn(S.setup.printerId),f=fil(S.setup.filamentId);
-  $('#ctx').textContent=`${p.name.replace(' / P2S Combo','')} · ${S.setup.nozzle} mm · ${f.name}${S.setup.brand?' ('+S.setup.brand+')':''}`;
+  $('#ctx').textContent=`${p.name.replace(' / P2S Combo','')} · ${nozzleLabel(S.setup)} · ${f.name}${S.setup.brand?' ('+S.setup.brand+')':''}`;
 }
 function go(step){S.step=step;save();render();window.scrollTo(0,0);}
 
@@ -1153,14 +1178,15 @@ function viewSetup(){
   const innerSp=Math.min(f.inner,p.maxSpeed||f.inner);
   const rows=[
    ['Nozzle temperature',`${v.nozzle} °C`,`Typical range ${f.t[0]}–${f.t[1]} °C. Your spool’s range wins if it differs. The temperature tower will refine it.`],
+   ...(isHF(s)?[['High Flow speed note','—','The High Flow nozzle only saves time if the slicer actually prints faster. If walls look dull, rough or under-extruded at the higher speeds, raise nozzle temperature by 5 °C at a time (stay inside the spool’s range) or lower max volumetric speed.']]:[]),
    ['First-layer nozzle','same, up to +5 °C','Slightly hotter helps adhesion.'],
    ['Bed temperature',`${v.bed} °C`,`Typical ${f.bed[0]}–${f.bed[1]} °C (printer limit ${p.maxBed} °C).`],
    ['Part-cooling fan',`${v.fan}%`,`Typical ${f.fan[0]}–${f.fan[1]}%. Off for the first layer.`],
    ['Outer wall speed',`${v.outerSpeed} mm/s`,`Conservative “tuning” speed, about ${vf(v.outerSpeed)} mm³/s. Raise later toward what the printer can do${p.maxSpeed?` (up to ${p.maxSpeed} mm/s)`:''} while staying under the volumetric limit.`],
    ['Inner wall / infill speed',`${innerSp} mm/s`,`≈ ${vf(innerSp)} mm³/s at ${lw} mm × ${lh} mm.`],
    ['First layer / bridge speed',`${f.first} / ${f.bridge} mm/s`,'Slow first layers stick better; slow bridges stay taut.'],
-   ['Layer height / line width',`${lh} / ${lw} mm`,`For a ${s.nozzle} mm nozzle layers are usually 25–75% of the nozzle diameter. Edit these in the slicer if different.`],
-   ['Max volumetric speed',`${v.maxVol} mm³/s`,p.bambu?'Generic conservative value. Bambu’s own filament presets use higher limits (roughly 20+ mm³/s for PLA on Bambu hotends): keep the preset value, then test it with Calibration → More… → Max flowrate.':'Generic conservative value for a standard hotend. High-flow hotends can go higher: find yours with a max-flow test.'],
+   ['Layer height / line width',`${lh} / ${lw} mm`,`For a ${s.nozzle} mm nozzle: layers ${round(s.nozzle*0.25,2)}–${round(s.nozzle*0.75,2)} mm (25–75% of the diameter), line width about ${round(s.nozzle*1.0,2)}–${round(s.nozzle*1.2,2)} mm. Edit these in the slicer if different.`],
+   ['Max volumetric speed',`${v.maxVol} mm³/s`,isHF(s)?`High Flow nozzle: generic value about 1.6× a standard hotend. Bambu lists up to 40 mm³/s for PLA Basic on its 0.4/0.6/0.8 mm High Flow hotends; Bambu’s own HF filament presets already use this, so keep the preset and confirm with Calibration → More… → Max flowrate.`:p.bambu?'Generic conservative value. Bambu’s own filament presets use higher limits (roughly 20+ mm³/s for PLA on Bambu hotends): keep the preset value, then test it with Calibration → More… → Max flowrate.':'Generic conservative value for a standard hotend. High-flow hotends can go higher: find yours with a max-flow test.'],
    ['Retraction',`${v.retractLen} mm @ ${v.retractSpeed} mm/s`,p.direct?(f.fam==='tpu'?'Small and slow for flexible filament; try 0.4–1.0 mm.':'Direct drive: 0.4–1.0 mm is typical (Bambu’s presets use about 0.8 mm @ 30 mm/s).'):'Bowden: usually 3–6 mm at 35–60 mm/s.'],
    ['Flow ratio',`${v.flow.toFixed(2)}`,'Start at 1.00, or keep the calibrated value in your slicer’s preset for that exact filament. Then calibrate (wall measurement or Bambu Flow Rate).'],
    ['Pressure advance (K)',v.pa?`${v.pa}`:'calibrate',p.direct?(f.fam==='tpu'?'Matters little at TPU speeds; calibrate only if corners look wrong.':`Ballpark ${f.pa[0]}–${f.pa[1]} for direct drive (units differ by firmware). Always calibrate rather than trusting this.`):'Bowden values are much larger (roughly 0.4–1.0). Calibrate.'],
@@ -1177,7 +1203,8 @@ function viewSetup(){
   return `<h1>1 · Setup</h1><p class="lead">Pick your printer and filament. You’ll get safe starting settings, then tune from there.</p>
   <div class="card"><h2>Printer</h2>
     <div class="grid g2"><div><label for="printerSel">Printer</label>${printerSel}</div>
-    <div><label>Nozzle diameter</label>${sel(NOZZLES.map(n=>[n,n+' mm']),s.nozzle,'data-bind="setup.nozzle" data-type="num" data-re="1"')}</div></div>
+    <div><label for="nozSel">Nozzle</label>${sel(nozzleOptions(p),(+s.nozzle)+(isHF(s)?'hf':''),'id="nozSel"')}${p.hf?'<p class="small muted" style="margin-top:4px">Have a Bambu High Flow hotend? Pick its “High Flow” size.</p>':''}</div></div>
+    ${p.bambu?note('info',`<b class="h">Make sure Bambu Studio’s nozzle setting matches</b>In Bambu Studio, set the printer’s nozzle to <b>${esc(nozzleLabel(s))}</b> (diameter and nozzle type ${isHF(s)?'<b>High Flow</b>':'<b>Standard</b>'}), and pick the matching printer preset (e.g. “${esc(p.name.split(' / ')[0])} ${+s.nozzle} nozzle”). If Studio and the installed nozzle don’t match, the printer warns or refuses at print start.`):''}
     ${gen}
     <div class="kv" style="margin-top:12px">
       <div><span>Max speed</span><b>${p.maxSpeed?p.maxSpeed+' mm/s':'not published'}</b></div>
@@ -1260,6 +1287,7 @@ function viewTest(){
     ${common}`;
   }
   return `<h1>2 · Print the diagnostic</h1><p class="lead">One quick test print reveals most of your filament’s problems.</p>
+  ${p.bambu?note('info',`<b class="h">Print with the matching nozzle profile</b>Slice the test with the printer preset for your <b>${esc(nozzleLabel(s))}</b> nozzle${isHF(s)?' (nozzle type High Flow)':''}. A model’s 3MF may open with a 0.4 mm standard preset; switch it before slicing, or the printer will warn or refuse at print start. Tests made for 0.4 mm still work on 0.6/0.8 mm, but fine details (small text, tiny towers) look coarser.`):''}
   <div class="card"><h2>Choose a test</h2><div class="chips" role="group" aria-label="Choose a diagnostic">
     ${planBtn('plate','A · All-in-one plate (with tower)')}${planBtn('b','B · Torture test + tower')}${planBtn('c','C · Micro quick-check')}</div>
     <p class="small muted" style="margin-top:8px">All three are free (MakerWorld may ask you to sign in to download). Pick <b>A</b> for a single print that includes a temperature tower. Pick <b>B</b> for the best-reviewed combination. Pick <b>C</b> for a fast re-check.</p>
@@ -1475,6 +1503,7 @@ function setPath(path,val){
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='impFile'){doImport(t);return;}
+  if(t.id==='nozSel'){const v=t.value;S.setup.nozzle=parseFloat(v);S.setup.nozzleType=/hf$/.test(v)?'hf':'std';fixNozzle(S.setup);S.setup.layerH=layerDefault(S.setup.nozzle);S.setup.lineW=lineDefault(S.setup.nozzle);S.session.wall.expected='';purgeSessionPhotos();S.session=freshSession();save();render();return;}
   if(t.id==='photoCam'||t.id==='photoPick'){const fl=Array.from(t.files||[]);t.value='';addPhotos(fl);return;}
   if(t.hasAttribute&&t.hasAttribute('data-photo-tag')){const m=S.session.photos.find(x=>x.id===t.getAttribute('data-photo-tag'));if(m){m.tag=t.value;save();render();}return;}
   if(t.hasAttribute&&t.hasAttribute('data-photo-note')){const m=S.session.photos.find(x=>x.id===t.getAttribute('data-photo-note'));if(m){m.note=t.value;save();}return;}
@@ -1487,7 +1516,7 @@ document.addEventListener('change',e=>{
   if(ty==='bool')val=val==='1';
   const before=JSON.stringify([S.setup.printerId,S.setup.filamentId]);
   setPath(b,val);
-  if(b==='setup.printerId'){S.setup.nozzle=0.4;S.setup.layerH=layerDefault(0.4);S.setup.lineW=lineDefault(0.4);}
+  if(b==='setup.printerId'){S.setup.nozzle=0.4;S.setup.nozzleType='std';S.setup.layerH=layerDefault(0.4);S.setup.lineW=lineDefault(0.4);}
   if(b==='setup.nozzle'){S.setup.layerH=layerDefault(+val);S.setup.lineW=lineDefault(+val);S.session.wall.expected='';}
   if(b==='setup.filamentId'){const f=fil(val);S.setup.tMin=f.t[0];S.setup.tMax=f.t[1];}
   if(b==='setup.printerId'||b==='setup.filamentId'||b==='setup.nozzle'||b==='setup.brand'){

@@ -1,5 +1,5 @@
 /* Making, Right. service worker. Versioned cache; data in localStorage/IndexedDB is never touched. */
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const CACHE = 'print-tuner-' + VERSION;
 const SHELL = [
   './',
