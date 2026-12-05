@@ -167,7 +167,34 @@ summary{cursor:pointer;font-weight:650}
 .whylink{font-size:12.5px;font-weight:650;margin-left:6px;white-space:nowrap}
 .whycard{padding:12px 16px;scroll-margin-top:110px}@media (max-width:520px){.whycard{scroll-margin-top:250px}}.whycard summary{font-size:16px}
 #whyQ{margin:4px 0 6px}
-@media (max-width:520px){nav.tabs{flex-wrap:wrap}}
+
+.nowto{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(47,158,91,.12);border:1px solid #2f9e5b;color:var(--ink);font-size:14px;line-height:1.35}
+.nowto b{font-weight:800}
+.nowto.applied{background:rgba(47,158,91,.08);border-style:dashed}
+.nowto .row{margin-top:6px;gap:8px}
+.see-picker{margin-top:8px}
+.see-picker h3{margin:0 0 4px;font-size:16px}
+.see-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-top:8px}
+.see-chip{display:flex;flex-direction:column;align-items:stretch;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px;font:inherit;text-align:left;cursor:pointer;min-height:48px;color:var(--ink)}
+.see-chip.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.see-chip.on.s2{border-color:#d98a00;box-shadow:0 0 0 1px #d98a00 inset}
+.see-chip.on.s3{border-color:#c2362b;box-shadow:0 0 0 1px #c2362b inset}
+.see-chip .see-mini{width:100%;height:auto;background:var(--chip);border-radius:8px;display:block}
+.see-chip .see-lab{font-size:13px;font-weight:650;line-height:1.25}
+.see-chip .see-lvl{font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;align-self:flex-start;background:var(--chip)}
+.see-chip.on.s2 .see-lvl{background:#d98a00;color:#fff}
+.see-chip.on.s3 .see-lvl{background:#c2362b;color:#fff}
+.photowrap{position:relative}
+.photowrap .phototags{position:absolute;left:4px;right:4px;bottom:4px;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
+.photowrap .phototags span{background:rgba(20,22,28,.82);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.checklist{list-style:none;padding:0;margin:8px 0 0}
+.checklist li{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
+.checklist input{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto}
+.applybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.applybar .btn{font-size:16px;min-height:48px}
+#suggestCard h2{margin-bottom:4px}
+
+@media (max-width:520px){nav.tabs{flex-wrap:wrap}.see-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1218" media="(prefers-color-scheme: dark)">
@@ -195,10 +222,10 @@ summary{cursor:pointer;font-weight:650}
 <main id="app"></main>
 <footer class="disc">
   Making, Right. gives general, widely used FDM tuning guidance. Results vary by printer, nozzle, filament brand/colour, humidity and room temperature. Starting values are not guarantees: treat them as a place to begin, change one or two things at a time, and trust your own test prints. Not affiliated with Bambu Lab, Prusa, Creality or the model authors linked here.
-  <div class="ver" id="appVer">Version 2.4.0</div>
+  <div class="ver" id="appVer">Version 2.5.0</div>
 </footer>
 <script>
-const APP_VERSION='2.4.0';
+const APP_VERSION='2.5.0';
 'use strict';
 /* ============ DATA ============ */
 const P = (o)=>o;
@@ -240,9 +267,9 @@ const FILAMENTS = [
   notes:['Prints hotter and slower than basic PLA; flow limit is lower, so keep speeds modest.','Layer bonding is weaker and stringing is common, so it is a poor choice for load-bearing parts.']}),
  F({id:'placf',name:'PLA-CF (carbon-fibre)',fam:'pla',cf:true,grp:'PLA family',t:[210,240],start:220,bed:[45,60],bedStart:55,fan:[70,100],fanStart:100,outer:50,inner:80,first:30,bridge:30,vol:10,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.02,0.05],paStart:0.03,dry:'≈50–60 °C for ~8 h',
   notes:['Abrasive: use a hardened-steel or other wear-resistant nozzle. Brass wears out quickly.','Follow the spool’s temperature range: CF blends differ widely between brands.']}),
- F({id:'petg',name:'PETG',fam:'petg',grp:'PETG family',t:[225,255],start:240,bed:[70,85],bedStart:75,fan:[30,60],fanStart:50,outer:50,inner:80,first:30,bridge:25,vol:9,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.03,0.08],paStart:0.05,dry:'≈60–65 °C for ~8 h',
+ F({id:'petg',name:'PETG',fam:'petg',grp:'PETG family',t:[225,255],start:240,bed:[70,85],bedStart:75,fan:[30,60],fanStart:50,outer:50,inner:80,first:30,bridge:25,vol:9,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.03,0.08],paStart:0.05,dry:'≈65 °C for 6–8 h',
   notes:['Strings more than PLA and bonds very strongly to smooth PEI, so use glue stick as a release layer on smooth plates.','Do not over-cool: too much fan weakens layer bonds. Moderate fan (30–60%) is the usual range.','Hygroscopic: if it pops, hisses or strings badly, dry it first.']}),
- F({id:'petgcf',name:'PETG-CF',fam:'petg',cf:true,grp:'PETG family',t:[240,270],start:255,bed:[70,85],bedStart:75,fan:[20,50],fanStart:40,outer:50,inner:80,first:30,bridge:25,vol:8,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.03,0.08],paStart:0.05,dry:'≈60–65 °C for ~8 h',
+ F({id:'petgcf',name:'PETG-CF',fam:'petg',cf:true,grp:'PETG family',t:[240,270],start:255,bed:[70,85],bedStart:75,fan:[20,50],fanStart:40,outer:50,inner:80,first:30,bridge:25,vol:8,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.03,0.08],paStart:0.05,dry:'≈65 °C for 6–8 h',
   notes:['Abrasive: hardened-steel or other wear-resistant nozzle recommended.','Dry thoroughly. CF blends are typically more moisture-sensitive than plain PETG.']}),
  F({id:'abs',name:'ABS',fam:'abs',grp:'ABS / ASA',t:[235,260],start:250,bed:[90,105],bedStart:100,fan:[0,30],fanStart:10,outer:50,inner:80,first:30,bridge:25,vol:12,retDD:0.8,retSpd:30,retBow:4,flow:1.0,pa:[0.02,0.06],paStart:0.035,dry:'≈75–85 °C for ~8 h',enclosureNeeded:true,
   notes:['Needs an enclosure and no drafts: ABS shrinks as it cools and warps/cracks if the part or chamber is cold.','Print in a ventilated area; ABS emits fumes.','Expect real shrinkage (≈0.5–1%+); dimensional compensation may be needed.']}),
@@ -410,8 +437,16 @@ function applyOps(ctx,ap){
     if(o.op==='add')to=from+o.v;else if(o.op==='mul')to=from*o.v;else to=o.v;
     if(m.min!=null)to=Math.max(m.min,to);
     if(m.max!=null)to=Math.min(m.max,to);
-    if(o.f==='nozzle')to=Math.min(to,ctx.p.maxNozzle);
-    if(o.f==='bed')to=Math.min(to,ctx.p.maxBed);
+    if(o.f==='nozzle'){
+      const lo=ctx.tmin||ctx.f.t[0], hi=Math.min(ctx.tmax||ctx.f.t[1],ctx.p.maxNozzle);
+      to=Math.min(Math.max(to,lo),hi);
+    }
+    if(o.f==='bed'){
+      const lo=(ctx.f.bed&&ctx.f.bed[0])||0, hi=Math.min((ctx.f.bed&&ctx.f.bed[1])||ctx.p.maxBed,ctx.p.maxBed);
+      to=Math.min(Math.max(to,lo),hi);
+    }
+    if(o.f==='fan'&&ctx.f.fan)to=Math.min(Math.max(to,ctx.f.fan[0]),ctx.f.fan[1]);
+    if(o.f==='retractLen'&&ctx.dd)to=Math.min(Math.max(to,0),2);
     if(o.f==='outerSpeed'||o.f==='maxVol')to=Math.round(to*2)/2;
     if(o.f==='flow')to=Math.round(to*1000)/1000;
     to=round(to,m.d);
@@ -423,7 +458,7 @@ const sv=(sev,a,b,c)=>sev>=3?c:sev===2?b:a;
 
 const ACT={
  /* ---- free checks ---- */
- c_dry:{kind:'check',title:c=>`Dry the ${c.f.name} first`,detail:c=>`Typical drying for ${c.f.name}: ${c.f.dry} in a filament dryer or oven (check your spool’s label). Print from a dry box if you can.`,why:'Moisture flashes to steam in the hot nozzle. That causes stringing, popping, rough surfaces, bubbles and weak layers, so drying fixes these more often than any setting does (see Bambu Lab’s filament-drying guide).'},
+ c_dry:{kind:'check',title:c=>`Dry the ${c.f.name} first (${c.f.dry})`,detail:c=>`Typical drying for ${c.f.name}: ${c.f.dry} in a filament dryer or oven (check your spool’s label). Print from a dry box if you can.`,why:'Moisture flashes to steam in the hot nozzle. That causes stringing, popping, rough surfaces, bubbles and weak layers, so drying fixes these more often than any setting does (see Bambu Lab’s filament-drying guide).'},
  c_nozzle:{kind:'check',title:()=>'Clean and check the nozzle and extruder',detail:()=>'Remove burnt plastic from the nozzle and its surroundings, try a cold pull if flow is inconsistent, clear filament dust from the extruder gear, and confirm the spool unwinds freely (no tangles).',why:'A partial clog, dust in the extruder or a snagged spool looks exactly like under-extrusion. Fixing it first stops you from “tuning around” a mechanical fault.'},
  c_plate:{kind:'check',title:()=>'Clean the build plate',detail:()=>'Wash it with warm water and dish soap, dry it, and avoid touching the printing surface afterwards.',why:'Finger oils and residue are the most common cause of first-layer and warping problems.'},
  c_level:{kind:'check',title:c=>'Re-run bed leveling and check Z offset',detail:c=>c.bambu?'Make sure “Bed leveling” is ticked in the print dialog, and re-check the first layer on a single-layer test.':'Run your printer’s leveling or first-layer routine (for example Prusa’s First Layer Calibration) and adjust Z offset in ±0.02 mm steps.',why:'The first layer needs the right nozzle-to-plate gap. Too far gives round, separated lines that peel up; too close gives squish and elephant foot.'},
@@ -484,6 +519,7 @@ const ACT={
   ap:c=>[{f:'retractSpeed',op:'add',v:10}],
   why:'A quicker pull-back breaks the plastic strand cleanly before it can drool.',
   warn:'Very fast retractions can grind filament, especially soft materials.'},
+ c_wipe:{kind:'check',title:()=>'Turn on “Wipe while retracting”',detail:()=>'In Bambu Studio open the filament settings and enable “Wipe while retracting”. In other slicers look for “wipe on retract” or a short wipe distance. Keep it on together with a short retraction.',why:'A short wipe pulls the drool off the nozzle tip as it retracts, which cuts the wispy hairs that travel moves leave behind.'},
  travel:{kind:'text',g:'travel',dir:0,
   title:()=>'Cut down travel moves',
   detail:()=>'Turn on “avoid crossing walls” (PrusaSlicer: “avoid crossing perimeters”), and keep “wipe on retract/wipe distance” enabled where your slicer has it. Fewer long travels over open air means fewer strings.',
@@ -499,7 +535,7 @@ const ACT={
 
  /* ---- cooling / speed ---- */
  fan_up:{kind:'set',g:'fan',dir:1,
-  title:c=>`Raise part-cooling fan by ${c.vals.fan>=90?'a few':'20'} %`,
+  title:c=>{const e=applyOps(c,[{f:'fan',op:'add',v:20}])[0];const d=e?e.to-e.from:0;return d?`Raise part-cooling fan by ${d} %`:'Part-cooling fan is already at the top of the usual range for this filament';},
   ap:c=>[{f:'fan',op:'add',v:20}],
   why:'More airflow freezes each line faster, so overhangs, bridges and small features keep their shape.',
   warn:'More cooling weakens layer bonding. PETG, ABS, ASA and nylon especially: do not push them toward 100%.'},
@@ -512,6 +548,10 @@ const ACT={
   title:()=>'Give small layers time to cool',
   detail:()=>'Enable the slicer’s “slow printing down for better layer cooling” and raise the minimum layer time (roughly 5–10 s for PLA).',
   why:'Tiny features get no cooling time between layers, so they melt into blobs or sag.'},
+ oh_fan:{kind:'text',g:'ohfan',dir:0,
+  title:()=>'Set overhang fan to 100%',
+  detail:c=>`Keep the part-cooling fan in the usual range for ${c.f.name} (${c.f.fan[0]}–${c.f.fan[1]}%). In Bambu Studio, set the overhang / “fan speed for overhangs” to 100% so only the steep bits get extra cooling.`,
+  why:'Extra cooling only on overhangs freezes drooping edges without chilling the rest of the part, which would weaken layer bonds.'},
  overhang_slow:{kind:'text',g:'ohspeed',dir:0,
   title:()=>'Slow down on overhangs',
   detail:()=>'Enable “slow down for overhangs” (wording varies by slicer) or lower the overhang speed to about 20–40 mm/s.',
@@ -636,13 +676,13 @@ const ACT={
 
 /* rules: symptom -> [ [actionId, weight], ... ] */
 const RULES={
- stringing:[['c_dry',7],['temp_down',9],['retract_up',8],['retract_speed',3],['travel',4]],
+ stringing:[['c_dry',7],['temp_down',9],['retract_up',8],['c_wipe',6],['retract_speed',3],['travel',4]],
  blobs:[['seam',7],['pa_cal',6],['flow_down',4],['c_dry',3],['c_nozzle',3],['temp_down',2],['retract_up',2]],
  under:[['c_nozzle',9],['c_dry',4],['c_vol',6],['temp_up',6],['flow_up',5],['vol_limit',5],['speed_down',4],['retract_down',2],['c_wear',3],['pa_cal',2]],
  over:[['flow_down',9],['temp_down',3],['pa_cal',3]],
  corners:[['pa_cal',12],['accel_down',3],['speed_down',2]],
- overhang:[['fan_up',9],['overhang_slow',7],['temp_down',7],['slow_layer',4],['speed_down',3],['layer_h',3],['orient_support',3],['flow_down',2]],
- bridge:[['bridge_tune',9],['fan_up',7],['temp_down',7],['slow_layer',2],['orient_support',2]],
+ overhang:[['fan_up',9],['oh_fan',8],['overhang_slow',7],['temp_down',7],['slow_layer',4],['speed_down',3],['layer_h',3],['orient_support',3],['flow_down',2]],
+ bridge:[['bridge_tune',9],['oh_fan',6],['fan_up',7],['temp_down',7],['slow_layer',2],['orient_support',2]],
  warp:[['c_plate',5],['enclose',8],['brim',8],['bed_up',7],['c_drafts',6],['fan_down',4]],
  first_gap:[['c_level',9],['c_plate',9],['z_closer',7],['first_layer_tune',7],['bed_up',6]],
  first_squish:[['z_farther',9],['c_level',6],['flow_down',3],['elephant_comp',3]],
@@ -820,7 +860,10 @@ function recommend(setup,prof,sess){
     /* do not pair two text-only tweaks if both are numeric-less? fine */
     now.push(c);
   });
-  changes.forEach(c=>{if(!now.includes(c)&&queue.length<6)queue.push(c);});
+  const laterSet=[],laterText=[];
+  changes.forEach(c=>{if(now.includes(c))return;if(c.kind==='set')laterSet.push(c);else laterText.push(c);});
+  laterSet.forEach(c=>queue.push(c));
+  laterText.forEach(c=>{if(queue.filter(x=>x.kind!=='set').length<6)queue.push(c);});
   /* history notes on 'now' items */
   now.concat(queue).forEach(c=>{
     (c.eff||[]).forEach(e=>{
@@ -840,6 +883,26 @@ function recommend(setup,prof,sess){
     });
   });
   return {ctx,now,queue,checks,conflicts,held,special:special.filter(s=>s.note).map(s=>s.note),dimNotes,hnotes:[...new Set(hnotes)],picked,fr};
+}
+
+/* ---- suggested setting changes (from recommend) ---- */
+function suggestPlan(setup,pr,sess){
+  const frozen=sess&&sess.appliedBatch&&(!sess.appliedBatch.key||sess.appliedBatch.key===[setup.printerId,setup.nozzle+(isHF(setup)?'hf':''),setup.filamentId,(setup.brand||'').trim().toLowerCase()].join('|'));
+  if(frozen)return Object.assign({frozen:true},sess.appliedBatch.plan);
+  const r=recommend(setup,pr,sess);
+  const settings=[],texts=[],seen={};
+  r.now.concat(r.queue).forEach(a=>{
+    if(a.kind==='set'&&a.eff){
+      a.eff.forEach(e=>{
+        if(e.to===e.from||seen[e.f])return;
+        seen[e.f]=1;
+        settings.push({f:e.f,from:e.from,to:e.to,warn:e.warn||'',why:a.why||'',actId:a.id,title:a.title,fromSyms:a.from||[]});
+      });
+    }else if(a.kind==='text'){
+      texts.push({id:a.id,title:a.title,detail:a.detail||'',why:a.why||'',actId:a.id,g:a.g,fromSyms:a.from||[]});
+    }
+  });
+  return {frozen:false,settings,texts,checks:r.checks,conflicts:r.conflicts||[],held:r.held||[],picked:r.picked||[],rec:r};
 }
 /* ============ SUPPORT FILAMENT (v2) ============ */
 const SUPFIL=[
@@ -1084,7 +1147,7 @@ const WHY=[
 ['hf',4,'High Flow nozzles and max volumetric speed','A High Flow hotend has a longer melt zone, so it can melt more plastic per second. Max volumetric speed (mm³/s) is the cap the slicer uses for how much plastic to push.','Pick High Flow in this app and in Bambu Studio when that hotend is installed, so the speed cap matches. Faster prints of big parts; the standard nozzle is fine for small detailed ones.','Big prints get noticeably quicker. Too high a cap: rough, dull or gappy walls on fast sections. Then lower max volumetric speed or raise the temperature 5 °C. If Studio’s nozzle setting doesn’t match the installed one, the printer warns at print start.','Bambu lists up to 40 mm³/s for PLA Basic on HF (24 on standard 0.4). Change the cap 1–2 mm³/s at a time.'],
 ['prime',8,'Prime tower and flushing','When the printer swaps filament it purges old plastic into a small tower and with flush settings.','Colour or material mixing after a swap; needed for any two-filament support.','Clean swaps. Lower flush values save filament but can mix materials.','Leave defaults to start.']
 ];
-const WHYMAP={c_dry:'dry',c_nozzle:'nozzle_care',c_plate:'adhesion',c_level:'z_offset',c_belts:'nozzle_care',c_stable:'nozzle_care',c_drafts:'nozzle_care',c_vol:'maxvol',c_wear:'nozzle_care',shift_collide:'accel',temp_down:'nozzle_temp',temp_up:'nozzle_temp',bed_up:'bed_temp',bed_down:'bed_temp',flow_down:'flow',flow_up:'flow',retract_up:'retract_len',retract_down:'retract_len',retract_speed:'retract_speed',travel:'travel',seam:'travel',pa_cal:'pa',fan_up:'fan',fan_down:'fan',slow_layer:'slow_layer',overhang_slow:'overhang_speed',bridge_tune:'overhang_speed',speed_down:'speed',accel_down:'accel',vol_limit:'maxvol',first_layer_tune:'first_layer',z_closer:'z_offset',z_farther:'z_offset',elephant_comp:'elephant',brim:'adhesion',enclose:'bed_temp',orient_support:'orient',layer_h:'layer_h',walls_top:'walls',sup_use:'sup_material',sup_z_tighter:'sup_z',sup_z_looser:'sup_z',sup_spacing_down:'sup_spacing',sup_spacing_up:'sup_spacing',sup_layers_up:'sup_spacing',sup_base_main:'sup_style',sup_style:'sup_style',sup_xy:'sup_style'};
+const WHYMAP={c_dry:'dry',c_nozzle:'nozzle_care',c_plate:'adhesion',c_level:'z_offset',c_belts:'nozzle_care',c_stable:'nozzle_care',c_drafts:'nozzle_care',c_vol:'maxvol',c_wear:'nozzle_care',shift_collide:'accel',temp_down:'nozzle_temp',temp_up:'nozzle_temp',bed_up:'bed_temp',bed_down:'bed_temp',flow_down:'flow',flow_up:'flow',retract_up:'retract_len',retract_down:'retract_len',retract_speed:'retract_speed',c_wipe:'travel',travel:'travel',seam:'travel',pa_cal:'pa',fan_up:'fan',fan_down:'fan',slow_layer:'slow_layer',oh_fan:'fan',overhang_slow:'overhang_speed',bridge_tune:'overhang_speed',speed_down:'speed',accel_down:'accel',vol_limit:'maxvol',first_layer_tune:'first_layer',z_closer:'z_offset',z_farther:'z_offset',elephant_comp:'elephant',brim:'adhesion',enclose:'bed_temp',orient_support:'orient',layer_h:'layer_h',walls_top:'walls',sup_use:'sup_material',sup_z_tighter:'sup_z',sup_z_looser:'sup_z',sup_spacing_down:'sup_spacing',sup_spacing_up:'sup_spacing',sup_layers_up:'sup_spacing',sup_base_main:'sup_style',sup_style:'sup_style',sup_xy:'sup_style'};
 const WHY_LABEL=[[/^first-layer nozzle/i,'first_layer_temp'],[/nozzle temp/i,'nozzle_temp'],[/bed temp/i,'bed_temp'],[/fan/i,'fan'],[/outer wall speed/i,'outer_speed'],[/first layer \/ bridge/i,'first_layer'],[/infill/i,'speed'],[/layer height/i,'layer_h'],[/bambu studio|preset/i,'preset'],[/high flow/i,'hf'],[/volumetric/i,'maxvol'],[/retraction/i,'retract_len'],[/flow ratio|flow rate/i,'flow'],[/temperature tower/i,'nozzle_temp'],[/retraction test/i,'retract_len'],[/pressure/i,'pa'],[/top z/i,'sup_z'],[/interface (spacing|layers)/i,'sup_spacing'],[/support type|support\/raft base|avoid interface/i,'sup_style'],[/support\/raft interface/i,'sup_material'],[/prime|flush/i,'prime'],[/accel/i,'accel'],[/brim/i,'adhesion'],[/dry/i,'dry']];
 function whyId(label){for(const [re,id] of WHY_LABEL)if(re.test(label))return id;return null;}
 function whyLink(id){return id&&WHY.some(w=>w[0]===id)?` <a href="#why-${id}" class="whylink" data-why="${id}">Why?</a>`:'';}
@@ -1267,9 +1330,13 @@ function bbsDownloadBlob(blob,name){const a=document.createElement('a');a.href=U
 function bbsSource(kind,key){
   const s=S.setup;
   if(kind==='fix'){
-    const pr=prof(),r=recommend(S.setup,pr,S.session);
+    const pr=prof();
     const vals=Object.assign({},pr.values),acts=Object.assign({},pr.acts||{});
-    r.now.forEach(a=>{(a.eff||[]).forEach(e=>{vals[e.f]=e.to;});if(a.kind==='text'&&a.g)acts[a.g]=a.id;});
+    if(!(S.session&&S.session.appliedBatch)){
+      const plan=suggestPlan(S.setup,pr,S.session);
+      (plan.settings||[]).forEach(e=>{vals[e.f]=e.to;});
+      (plan.texts||[]).forEach(t=>{if(t.g)acts[t.g]=t.actId;});
+    }
     return {setup:s,values:vals,acts,support:pr.support,label:profileLabelFor(pr)};
   }
   if(kind==='profile'){const p=S.profiles[key];if(!p)return null;return {setup:p.setup,values:p.values,acts:p.acts||{},support:p.support,label:profileLabelFor(p)};}
@@ -1383,6 +1450,69 @@ function sel(options,value,attrs){return `<select ${attrs}>${options.map(o=>`<op
 function note(tone,html,h){return `<div class="note ${tone}">${h?`<b class="h">${h}</b>`:''}${html}</div>`;}
 const fmtDate=ts=>{const d=new Date(ts);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});};
 
+
+function fieldWhy(f){return whyLink(({nozzle:'nozzle_temp',bed:'bed_temp',fan:'fan',outerSpeed:'outer_speed',retractLen:'retract_len',retractSpeed:'retract_speed',flow:'flow',pa:'pa',maxVol:'maxvol'})[f]);}
+function nowToHtml(e,frozen){
+  const lab=frozen?'Applied':'Now';
+  return `<div class="nowto ${frozen?'applied':''}" data-suggest="${e.f}"><b>${lab} ${esc(fmt(e.f,e.from))}, change to ${esc(fmt(e.f,e.to))}</b>${fieldWhy(e.f)}${e.warn?`<div class="warnline">⚠ ${esc(e.warn)}</div>`:''}${frozen?'':`<div class="row"><button class="btn sm" data-act="apply-one" data-f="${e.f}">Apply this</button></div>`}</div>`;
+}
+function suggestFor(setup,pr,sess){
+  const dummy=pr||{values:baseline(setup).vals,history:[],support:{on:false},acts:{}};
+  return suggestPlan(setup,dummy,sess);
+}
+function suggestCard(where){
+  const sess=S.session,pr=peekProfile();
+  const plan=suggestFor(S.setup,pr,sess);
+  if(!(plan.picked&&plan.picked.length))return '';
+  if(!plan.settings.length&&!plan.texts.length&&!plan.checks.length)return '';
+  const frozen=!!plan.frozen;
+  const checks=`${plan.checks.length?`<h3>Do these first</h3><ul class="checklist">${plan.checks.map(c=>`<li><label class="chk" style="margin:0;color:inherit;font-size:15px"><input type="checkbox" data-act="applied" data-id="${esc(c.id)}" ${sess.applied[c.id]?'checked':''}> <span><b>${esc(c.title)}</b>${whyLink(WHYMAP[c.id])}${c.detail?`<div class="small muted">${esc(c.detail)}</div>`:''}</span></label></li>`).join('')}</ul>`:''}`;
+  const texts=plan.texts.length?`<h3>Also set in the slicer</h3><ul class="clean small">${plan.texts.map(c=>`<li><b>${esc(c.title)}</b>${whyLink(WHYMAP[c.actId]||WHYMAP[c.id])}${c.detail?` — ${esc(c.detail)}`:''}</li>`).join('')}</ul>`:'';
+  const sets=plan.settings.length?`<h3>Settings to change</h3>${plan.settings.map(e=>`<div style="margin:0 0 8px"><div class="small muted">${esc(FIELDS[e.f].l)}</div>${nowToHtml(e,frozen)}</div>`).join('')}`:'';
+  const btns=frozen?`<div class="applybar"><button class="btn ghost" data-act="undo-apply">Undo last apply</button><button class="btn" data-go="fix">Export is on the Fix and Profile tabs →</button></div><p class="small muted">These values are saved on your profile. Export to Bambu Studio to use them, then reprint the diagnostic.</p>`:
+    `<div class="applybar"><button class="btn" data-act="apply-all" style="font-size:17px">Apply all changes</button>${S.undo?`<button class="btn ghost" data-act="undo-apply">Undo</button>`:''}</div><p class="small muted">Apply updates your profile, saves an iteration, and includes the new numbers when you export to Bambu Studio. You can Undo afterwards.</p>`;
+  return `<div class="card" id="suggestCard"><h2>${frozen?'Applied settings':'Suggested changes'}</h2>
+    <p class="muted">Based on what you tapped on the photo (and the Diagnose list), plus your ${esc(fil(S.setup.filamentId).name)} and ${esc(nozzleLabel(S.setup))} on the ${esc(prn(S.setup.printerId).name)}. Change one or two things if you prefer, or apply them all at once.</p>
+    ${checks}${sets}${texts}${btns}
+    ${plan.conflicts&&plan.conflicts.length?plan.conflicts.map(c=>note('warn',esc(c))).join(''):''}
+  </div>`;
+}
+function applySuggestions(field){
+  const pr=prof(),sess=S.session;
+  if(sess.appliedBatch){toast('Already applied. Undo first if you want to change them.');return;}
+  const plan=suggestPlan(S.setup,pr,sess);
+  const sets=field?plan.settings.filter(e=>e.f===field):plan.settings.slice();
+  if(!sets.length&&field){toast('Nothing to apply for that setting.');return;}
+  if(!sets.length&&!plan.texts.length){toast('No setting changes to apply.');return;}
+  S.undo={key:profKey(S.setup),values:Object.assign({},pr.values),acts:JSON.parse(JSON.stringify(pr.acts||{})),historyLen:pr.history.length,applied:Object.assign({},sess.applied)};
+  const changes=sets.map(e=>({f:e.f,from:pr.values[e.f],to:e.to}));
+  changes.forEach(c=>{pr.values[c.f]=c.to;});
+  const texts=[];
+  if(!field){
+    plan.texts.forEach(t=>{texts.push(t.title);if(t.g){pr.acts=pr.acts||{};pr.acts[t.g]=t.actId;}sess.applied[t.actId]=true;});
+    plan.settings.forEach(e=>{sess.applied[e.actId]=true;});
+  } else sets.forEach(e=>{sess.applied[e.actId]=true;});
+  pr.history.push({ts:Date.now(),symptoms:Object.assign({},sess.symptoms),bestTemp:sess.bestTemp,changes,texts,note:sess.note||'',outcome:null,values:Object.assign({},pr.values),photos:(sess.photos||[]).map(m=>Object.assign({},m)),support:pr.support&&pr.support.on?Object.assign({},pr.support):null,via:'apply'});
+  const frozenPlan={settings:sets,texts:field?[]:plan.texts,checks:plan.checks,picked:plan.picked,conflicts:plan.conflicts||[]};
+  sess.appliedBatch={key:profKey(S.setup),plan:Object.assign({frozen:true},frozenPlan)};
+  touch(pr);save();render();
+  toast(field?'Setting updated and saved as an iteration.':'All suggested settings applied and saved. You can export them or Undo.');
+  setTimeout(()=>{const g=document.getElementById('suggestCard')||document.querySelector('.nowto');if(g)g.scrollIntoView({block:'nearest',behavior:'smooth'});},60);
+}
+function undoSuggestions(){
+  const u=S.undo;if(!u){toast('Nothing to undo.');return;}
+  const pr=prof();
+  if(profKey(S.setup)!==u.key){toast('Undo is for the previous profile.');return;}
+  pr.values=Object.assign({},u.values);
+  pr.acts=Object.assign({},u.acts);
+  if(pr.history.length>u.historyLen)pr.history.length=u.historyLen;
+  S.session.applied=Object.assign({},u.applied);
+  S.session.appliedBatch=null;
+  S.undo=null;
+  touch(pr);save();render();
+  toast('Reverted the last applied settings.');
+}
+
 function viewSetup(){
   const s=S.setup,p=effPrinter(s),f=fil(s.filamentId);
   const b=baseline(s);const v=b.vals;
@@ -1402,19 +1532,19 @@ function viewSetup(){
   const vf=(sp)=>round(volFlow(lw,lh,sp),1);
   const innerSp=Math.min(f.inner,p.maxSpeed||f.inner);
   const rows=[
-   ['Nozzle temperature',`${v.nozzle} °C`,`Typical range ${f.t[0]}–${f.t[1]} °C. Your spool’s range wins if it differs. The temperature tower will refine it.`],
-   ...(isHF(s)?[['High Flow speed note','—','The High Flow nozzle only saves time if the slicer actually prints faster. If walls look dull, rough or under-extruded at the higher speeds, raise nozzle temperature by 5 °C at a time (stay inside the spool’s range) or lower max volumetric speed.']]:[]),
-   ['First-layer nozzle','same, up to +5 °C','Slightly hotter helps adhesion.'],
-   ['Bed temperature',`${v.bed} °C`,`Typical ${f.bed[0]}–${f.bed[1]} °C (printer limit ${p.maxBed} °C).`],
-   ['Part-cooling fan',`${v.fan}%`,`Typical ${f.fan[0]}–${f.fan[1]}%. Off for the first layer.`],
-   ['Outer wall speed',`${v.outerSpeed} mm/s`,`Conservative “tuning” speed, about ${vf(v.outerSpeed)} mm³/s. Raise later toward what the printer can do${p.maxSpeed?` (up to ${p.maxSpeed} mm/s)`:''} while staying under the volumetric limit.`],
-   ['Inner wall / infill speed',`${innerSp} mm/s`,`≈ ${vf(innerSp)} mm³/s at ${lw} mm × ${lh} mm.`],
-   ['First layer / bridge speed',`${f.first} / ${f.bridge} mm/s`,'Slow first layers stick better; slow bridges stay taut.'],
-   ['Layer height / line width',`${lh} / ${lw} mm`,`For a ${s.nozzle} mm nozzle: layers ${round(s.nozzle*0.25,2)}–${round(s.nozzle*0.75,2)} mm (25–75% of the diameter), line width about ${round(s.nozzle*1.0,2)}–${round(s.nozzle*1.2,2)} mm. Edit these in the slicer if different.`],
-   ['Max volumetric speed',`${v.maxVol} mm³/s`,isHF(s)?`High Flow nozzle: generic value about 1.6× a standard hotend. Bambu lists up to 40 mm³/s for PLA Basic on its 0.4/0.6/0.8 mm High Flow hotends; Bambu’s own HF filament presets already use this, so keep the preset and confirm with Calibration → More… → Max flowrate.`:p.bambu?'Generic conservative value. Bambu’s own filament presets use higher limits (roughly 20+ mm³/s for PLA on Bambu hotends): keep the preset value, then test it with Calibration → More… → Max flowrate.':'Generic conservative value for a standard hotend. High-flow hotends can go higher: find yours with a max-flow test.'],
-   ['Retraction',`${v.retractLen} mm @ ${v.retractSpeed} mm/s`,p.direct?(f.fam==='tpu'?'Small and slow for flexible filament; try 0.4–1.0 mm.':'Direct drive: 0.4–1.0 mm is typical (Bambu’s presets use about 0.8 mm @ 30 mm/s).'):'Bowden: usually 3–6 mm at 35–60 mm/s.'],
-   ['Flow ratio',`${v.flow.toFixed(2)}`,'Start at 1.00, or keep the calibrated value in your slicer’s preset for that exact filament. Then calibrate (wall measurement or Bambu Flow Rate).'],
-   ['Pressure advance (K)',v.pa?`${v.pa}`:'calibrate',p.direct?(f.fam==='tpu'?'Matters little at TPU speeds; calibrate only if corners look wrong.':`Ballpark ${f.pa[0]}–${f.pa[1]} for direct drive (units differ by firmware). Always calibrate rather than trusting this.`):'Bowden values are much larger (roughly 0.4–1.0). Calibrate.'],
+   ['Nozzle temperature',`${v.nozzle} °C`,`Typical range ${f.t[0]}–${f.t[1]} °C. Your spool’s range wins if it differs. The temperature tower will refine it.`,['nozzle']],
+   ...(isHF(s)?[['High Flow speed note','—','The High Flow nozzle only saves time if the slicer actually prints faster. If walls look dull, rough or under-extruded at the higher speeds, raise nozzle temperature by 5 °C at a time (stay inside the spool’s range) or lower max volumetric speed.',[]]]:[]),
+   ['First-layer nozzle','same, up to +5 °C','Slightly hotter helps adhesion.',[]],
+   ['Bed temperature',`${v.bed} °C`,`Typical ${f.bed[0]}–${f.bed[1]} °C (printer limit ${p.maxBed} °C).`,['bed']],
+   ['Part-cooling fan',`${v.fan}%`,`Typical ${f.fan[0]}–${f.fan[1]}%. Off for the first layer.`,['fan']],
+   ['Outer wall speed',`${v.outerSpeed} mm/s`,`Conservative “tuning” speed, about ${vf(v.outerSpeed)} mm³/s. Raise later toward what the printer can do${p.maxSpeed?` (up to ${p.maxSpeed} mm/s)`:''} while staying under the volumetric limit.`,['outerSpeed']],
+   ['Inner wall / infill speed',`${innerSp} mm/s`,`≈ ${vf(innerSp)} mm³/s at ${lw} mm × ${lh} mm.`,[]],
+   ['First layer / bridge speed',`${f.first} / ${f.bridge} mm/s`,'Slow first layers stick better; slow bridges stay taut.',[]],
+   ['Layer height / line width',`${lh} / ${lw} mm`,`For a ${s.nozzle} mm nozzle: layers ${round(s.nozzle*0.25,2)}–${round(s.nozzle*0.75,2)} mm (25–75% of the diameter), line width about ${round(s.nozzle*1.0,2)}–${round(s.nozzle*1.2,2)} mm. Edit these in the slicer if different.`,[]],
+   ['Max volumetric speed',`${v.maxVol} mm³/s`,isHF(s)?`High Flow nozzle: generic value about 1.6× a standard hotend. Bambu lists up to 40 mm³/s for PLA Basic on its 0.4/0.6/0.8 mm High Flow hotends; Bambu’s own HF filament presets already use this, so keep the preset and confirm with Calibration → More… → Max flowrate.`:p.bambu?'Generic conservative value. Bambu’s own filament presets use higher limits (roughly 20+ mm³/s for PLA on Bambu hotends): keep the preset value, then test it with Calibration → More… → Max flowrate.':'Generic conservative value for a standard hotend. High-flow hotends can go higher: find yours with a max-flow test.',['maxVol']],
+   ['Retraction',`${v.retractLen} mm @ ${v.retractSpeed} mm/s`,p.direct?(f.fam==='tpu'?'Small and slow for flexible filament; try 0.4–1.0 mm.':'Direct drive: 0.4–1.0 mm is typical (Bambu’s presets use about 0.8 mm @ 30 mm/s).'):'Bowden: usually 3–6 mm at 35–60 mm/s.',['retractLen','retractSpeed']],
+   ['Flow ratio',`${v.flow.toFixed(2)}`,'Start at 1.00, or keep the calibrated value in your slicer’s preset for that exact filament. Then calibrate (wall measurement or Bambu Flow Rate).',['flow']],
+   ['Pressure advance (K)',v.pa?`${v.pa}`:'calibrate',p.direct?(f.fam==='tpu'?'Matters little at TPU speeds; calibrate only if corners look wrong.':`Ballpark ${f.pa[0]}–${f.pa[1]} for direct drive (units differ by firmware). Always calibrate rather than trusting this.`):'Bowden values are much larger (roughly 0.4–1.0). Calibrate.',['pa']],
   ];
   const calib=p.bambu?`<div class="card">
     <h2>Use Bambu Studio’s built-in calibrations first</h2>
@@ -1453,10 +1583,16 @@ function viewSetup(){
     <ul class="clean small">${f.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
     ${b.warns.map(w=>note('warn',esc(w))).join('')}
   </div>
+  ${suggestCard('setup')}
   <div class="card"><h2>Starting settings for ${esc(f.name)}</h2>
-    <p class="muted">Generic, widely used starting values. If your slicer already has a preset for your exact filament, start from that and use these as a sanity check.</p>
+    <p class="muted">Generic, widely used starting values. If your slicer already has a preset for your exact filament, start from that and use these as a sanity check. When you’ve tagged a print, suggested “Now … change to …” values appear next to the affected settings.</p>
     <div class="tablewrap"><table><thead><tr><th>Setting</th><th>Start</th><th>Notes</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${esc(r[0])}${whyLink(whyId(r[0]))}</td><td><b>${esc(r[1])}</b></td><td class="muted">${esc(r[2])}</td></tr>`).join('')}
+    ${rows.map(r=>{
+      const keys=r[3]||[];
+      const plan=suggestFor(S.setup,peekProfile(),S.session);
+      const hints=keys.map(k=>plan.settings.find(e=>e.f===k)).filter(Boolean).map(e=>nowToHtml(e,plan.frozen)).join('');
+      return `<tr><td>${esc(r[0])}${whyLink(whyId(r[0]))}</td><td><b>${esc(r[1])}</b>${hints}</td><td class="muted">${esc(r[2])}</td></tr>`;
+    }).join('')}
     </tbody></table></div>
   </div>
   ${supportCard(p,f)}
@@ -1591,8 +1727,9 @@ function viewFix(){
   if(!hasInput)return `<h1>4 · Recommended fixes</h1>${note('info','Nothing to analyse yet. Go back to <b>Diagnose</b> and mark the symptoms you see (or enter a best temperature tier or measurements).')}<div class="stepnav"><button class="btn ghost" data-go="diagnose">← Diagnose</button><span></span></div>`;
   const f=fil(S.setup.filamentId);
   const symList=r.picked.map(([id,v])=>`<span class="tag">${esc(SYMPTOMS.find(x=>x.id===id).name)} · ${SEV_LABEL[v]}</span>`).join(' ');
-  return `<h1>4 · Recommended fixes</h1><p class="lead">For ${esc(f.name)} on ${esc(prn(S.setup.printerId).name)}. Change <b>one or two things</b>, reprint, then compare.</p>
+  return `<h1>4 · Recommended fixes</h1><p class="lead">For ${esc(f.name)} on ${esc(prn(S.setup.printerId).name)}. Change <b>one or two things</b>, reprint, then compare — or apply the suggested numbers all at once and export them.</p>
   <div class="card"><div class="row">${symList}${sess.bestTemp?`<span class="tag">Best tier ${esc(sess.bestTemp)} °C</span>`:''}</div></div>
+  ${suggestCard('fix')}
   ${bbsCard('fix')}
   ${!r.picked.length&&!r.now.length&&!r.checks.length?note('info','No symptoms are rated yet, so there are no suggestions. You can still save this iteration to keep your photos, or go back and rate what you see.'):''}
   ${r.checks.length?`<div class="card"><h2>Check these first (free)</h2><p class="muted">These cost nothing and fix a lot of problems without touching a setting.</p>${r.checks.map((a,i)=>actCard(a,i,false,sess)).join('')}</div>`:''}
@@ -1602,9 +1739,9 @@ function viewFix(){
   ${r.hnotes.length?note('info','<ul class="clean">'+r.hnotes.map(h=>`<li>${esc(h)}</li>`).join('')+'</ul>','From your history'):''}
   ${r.conflicts.length||r.held.length?`<div class="card"><h2>Conflicts to be aware of</h2>${r.conflicts.map(c=>note('warn',esc(c))).join('')}${r.held.length?`<p class="small muted">Held back because they would undo a higher-priority change: ${r.held.map(h=>esc(h.title)).join('; ')}. Revisit after the next reprint.</p>`:''}</div>`:''}
   ${r.queue.length?`<div class="card"><h2>If it’s still not right</h2><p class="muted">Next in line (try after the reprint, one at a time).</p>${r.queue.map(a=>actCard(a,0,false,sess)).join('')}</div>`:''}
-  <div class="card"><h2>Save this iteration</h2><p class="muted">Tick the changes you actually made above. Saving updates your profile and logs the iteration so you can look back later.</p>
+  <div class="card"><h2>Save this iteration</h2>${sess.appliedBatch?`<p class="muted">The suggested settings are already saved as an iteration. Export them to Bambu Studio, reprint the diagnostic, then come back and tell us how it compared.</p><div class="row"><button class="btn ghost" data-act="undo-apply">Undo last apply</button><button class="btn ghost" data-go="diagnose">← Edit symptoms</button></div>`:`<p class="muted">Tick the changes you actually made above. Saving updates your profile and logs the iteration so you can look back later. “Apply all changes” above does this in one tap.</p>
     <label>Notes (optional)</label><textarea data-bind="session.note" placeholder="e.g. switched to a new spool, room was cold">${esc(sess.note)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn" data-act="save-iter">Save iteration & reprint</button><button class="btn ghost" data-go="diagnose">← Edit symptoms</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="save-iter">Save iteration & reprint</button><button class="btn ghost" data-go="diagnose">← Edit symptoms</button></div>`}
   </div>
   <p class="small muted">Why one or two at a time? If you change five things and the print improves, you won’t know which one worked. If it gets worse, you won’t know which one to undo.</p>`;
 }
@@ -1772,10 +1909,14 @@ document.addEventListener('change',e=>{
 function handleAct(act,el){
   const d=k=>el.getAttribute('data-'+k);
   if(act==='to-test'){ensureProfile();go('test');}
+  else if(act==='see-sym'){const id=d('s');const cur=S.session.symptoms[id]||0;const next=cur===0?2:cur===2?3:0;if(next)S.session.symptoms[id]=next;else delete S.session.symptoms[id];if(S.session.appliedBatch)S.session.appliedBatch=null;save();render();}
+  else if(act==='apply-all')applySuggestions(null);
+  else if(act==='apply-one')applySuggestions(d('f'));
+  else if(act==='undo-apply')undoSuggestions();
   else if(act==='bbs-export')bbsExport(d('src'),d('key'),false);
   else if(act==='bbs-json')bbsExport(d('src'),d('key'),true);
   else if(act==='plan'){S.setup.plan=d('v');save();render();}
-  else if(act==='sev'){S.session.symptoms[d('s')]=+d('v');save();render();}
+  else if(act==='sev'){S.session.symptoms[d('s')]=+d('v');if(S.session.appliedBatch)S.session.appliedBatch=null;save();render();}
   else if(act==='band'){S.session.bestTemp=+d('v');save();render();}
   else if(act==='outcome'){const p=prof();const h=p.history[p.history.length-1];if(h){h.outcome=d('v');touch(p);save();render();toast('Thanks, noted.');}}
   else if(act==='set-outcome'){const p=prof();const h=p.history[+d('i')];if(h){h.outcome=d('v');touch(p);save();render();}}
@@ -1959,7 +2100,7 @@ async function addPhotos(fileList){
     }catch(e){failed++;}
   }
   save();render();
-  if(added)toast(`Added ${added} photo${added>1?'s':''}.`);
+  if(added){toast(`Added ${added} photo${added>1?'s':''}. Tap what you see.`);const el=document.getElementById('seePicker');if(el)setTimeout(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}),60);}
   if(failed)toast(`${failed} photo${failed>1?'s':''} could not be read. Try JPEG or PNG.`);
 }
 function allPhotos(pr){
@@ -2062,6 +2203,53 @@ async function hydratePhotos(){
   }
 }
 
+
+const SEE_SYMS=[
+  ['stringing','Stringing / hairs'],
+  ['blobs','Blobs or melted spots'],
+  ['overhang','Sagging overhangs'],
+  ['pillow','Messy or pitted tops'],
+  ['rough','Rough or grainy surface'],
+  ['warp','Warping / corner lift'],
+  ['under','Under-extrusion / gaps'],
+  ['over','Over-extrusion'],
+  ['bridge','Bridge sag'],
+  ['first_gap','First layer won’t stick'],
+  ['elephant','Elephant foot'],
+  ['moisture','Popping or bubbles (wet)'],
+  ['delam','Weak or splitting layers'],
+  ['ringing','Ringing / ghosting'],
+];
+const SEE_MORE=[['corners','Corner bulges or gaps'],['first_squish','First layer too squished'],['shift','Layer shifts'],['sup_scar','Support scarring'],['sup_stuck','Supports hard to remove'],['sup_fail','Supports collapse']];
+function sketchMini(id){
+  const s=SK[id];if(!s)return '';
+  return `<svg class="see-mini" viewBox="0 0 120 80" aria-hidden="true">${s[1]}</svg>`;
+}
+function photoTagPills(){
+  const pills=Object.entries(S.session.symptoms||{}).filter(([,v])=>v>0).map(([id,v])=>{
+    const y=SYMPTOMS.find(s=>s.id===id);return `<span>${esc((y&&y.name)||id)} · ${esc(SEV_LABEL[v])}</span>`;
+  });
+  return pills.length?`<div class="phototags">${pills.join('')}</div>`:'';
+}
+function seePickerHtml(){
+  const sess=S.session,showSup=!!(peekProfile()&&peekProfile().support&&peekProfile().support.on);
+  const items=SEE_SYMS.concat(showSup?SEE_MORE.filter(x=>x[0].startsWith('sup_')):[]);
+  const more=SEE_MORE.filter(x=>showSup||!x[0].startsWith('sup_'));
+  const chip=([id,label])=>{
+    const lvl=sess.symptoms[id]||0;
+    return `<button type="button" class="see-chip ${lvl?'on s'+lvl:''}" data-act="see-sym" data-s="${id}" aria-pressed="${lvl>0}" aria-label="${esc(label)}${lvl?' '+SEV_LABEL[lvl]:''}">
+      ${sketchMini(id)}<span class="see-lab">${esc(label)}</span>${lvl?`<span class="see-lvl">${esc(SEV_LABEL[lvl])}</span>`:''}</button>`;
+  };
+  const n=Object.values(sess.symptoms||{}).filter(v=>v>0).length;
+  return `<div class="see-picker" id="seePicker">
+    <h3>What do you see?</h3>
+    <p class="small muted">The app doesn’t analyze the photo automatically — nothing leaves this device. Tap every problem you can see and we’ll suggest settings from that.</p>
+    <div class="see-grid">${items.map(chip).join('')}</div>
+    <details style="margin-top:8px"><summary class="small">More symptoms</summary><div class="see-grid">${more.map(chip).join('')}</div></details>
+    <p class="small muted" style="margin:8px 0 0">First tap = Moderate (clearly visible). Second tap = Severe. Third tap clears it.${n?` ${n} selected.`:''}</p>
+  </div>`;
+}
+
 /* ---------- views ---------- */
 const segHtml=(id,lvl)=>`<div class="seg" role="radiogroup" aria-label="${esc(symName(id))} severity">${SEV_LABEL.map((l,i)=>`<button class="${lvl===i?'on s'+i:''}" data-act="sev" data-s="${id}" data-v="${i}" role="radio" aria-checked="${lvl===i}">${l}</button>`).join('')}</div>`;
 function guideBlock(id,lvl,withSeg){
@@ -2081,17 +2269,17 @@ function tagOptions(sel){
 function photoCard(m){
   const hints=photoHints(m).map(h=>`<span class="tag ${h.c}">${esc(h.t)}</span>`).join(' ');
   const prior=findPrior(m);
-  return `<div class="photo"><div class="photo-main"><button class="thumbbtn" data-act="photo-open" data-id="${m.id}" aria-label="Open photo full size"><img src="${esc(m.thumb)}" alt="Photo of your print, ${esc(tagLabel(m.tag))}"></button>
+  return `<div class="photo"><div class="photo-main"><div class="photowrap"><button class="thumbbtn" data-act="photo-open" data-id="${m.id}" aria-label="Open photo full size"><img src="${esc(m.thumb)}" alt="Photo of your print, ${esc(tagLabel(m.tag))}"></button>${photoTagPills()}</div>
     <div class="photo-meta"><label>What is this a photo of?</label><select data-photo-tag="${m.id}">${tagOptions(m.tag)}</select>
     <label style="margin-top:6px">Note (optional)</label><input data-photo-note="${m.id}" value="${esc(m.note||'')}" placeholder="e.g. tier at 235 °C">
     <div class="row" style="margin-top:8px">${hints}<span class="small muted">${m.w}×${m.h}px · ~${m.kb} KB</span></div>
     <div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="photo-open" data-id="${m.id}">Zoom</button>${prior?`<button class="btn sec sm" data-act="photo-compare" data-id="${m.id}" data-with="${prior.id}">Compare with earlier</button>`:''}<button class="btn danger sm" data-act="photo-del" data-id="${m.id}">Remove</button></div></div></div>
-    <div class="photo-guide">${photoGuidePanel(m)}</div></div>`;
+    <div class="photo-guide">${seePickerHtml()}${photoGuidePanel(m)}</div></div>`;
 }
 function photosCard(){
   const list=S.session.photos||[];
   return `<div class="card"><h2>Photos of the print</h2>
-    <p class="muted">Add one or more photos. They help you rate symptoms accurately and let you compare before and after. Nothing is uploaded and no AI looks at them: the app only shows examples of good and bad next to your photo. Photos are stored on this device only${PhotoDB.persistent?'':' (browser storage unavailable: they will be lost when you close this page)'}.</p>
+    <p class="muted">Add one or more photos, then tap what you see on the print. Nothing is uploaded and no AI looks at them: the app does not analyze the photo automatically. Your taps, plus the printer and filament you chose, drive the suggested settings. Photos are stored on this device only${PhotoDB.persistent?'':' (browser storage unavailable: they will be lost when you close this page)'}.</p>
     <div class="row"><button class="btn" data-act="photo-cam">Take photo</button><button class="btn sec" data-act="photo-pick">Choose from gallery</button></div>
     <input type="file" id="photoCam" accept="image/*" capture="environment" hidden><input type="file" id="photoPick" accept="image/*" multiple hidden>
     <details><summary>How to take a useful photo</summary><ul class="clean small"><li>Use bright, even light, plus a second angle with light from the side to show surface texture and layer lines.</li><li>Fill the frame with the part of the print you are judging, and keep it in focus.</li><li>Use a plain background and the same distance, angle and lighting every time so before/after photos compare fairly.</li><li>Photos are shrunk to about 1280 px (JPEG) to save space.</li></ul></details>
@@ -2127,7 +2315,7 @@ applyTheme();
 if(!STEPS.some(s=>s[0]===S.step))S.step='setup';
 render();
 /* test hook */
-window.__PT={get state(){return S;},recommend:()=>recommend(S.setup,prof(),S.session),PhotoDB,version:APP_VERSION};
+window.__PT={get state(){return S;},recommend:()=>recommend(S.setup,prof(),S.session),suggestPlan:()=>suggestPlan(S.setup,prof(),S.session),applySuggestions,undoSuggestions,PhotoDB,version:APP_VERSION};
 </script>
 <script>
 /* Register the service worker and surface or apply updates. Does not touch app data. */

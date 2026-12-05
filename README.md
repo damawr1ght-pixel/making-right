@@ -2,7 +2,7 @@
 
 A small, offline-friendly web app that helps you choose FDM print settings and make informed adjustments after a diagnostic print. This folder is the installable Progressive Web App (PWA).
 
-Current version: 2.4.0
+Current version: 2.5.0
 
 ## Host it (GitHub Pages or any static host)
 
